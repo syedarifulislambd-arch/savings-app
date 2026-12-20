@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<title>Savings Target</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #0a0a0a;
+    color: #e8e8e8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #app { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  .date-badge {
+    background: #161616;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #8ab4f8;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+
+  .target-card {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 12px;
+    border: 1px solid #1e3a4a;
+  }
+  .target-label {
+    font-size: 11px;
+    color: #8ab4f8;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .target-amount {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .progress-bar {
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 10px;
+    height: 14px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    background: linear-gradient(90deg, #2ecc71, #27ae60);
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+  .progress-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #ccc;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: #161616;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #222;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #8ab4f8;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+
+  .card {
+    background: #161616;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #222;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin: 8px 0 4px;
+  }
+  input {
+    width: 100%;
+    background: #0a0a0a;
+    border: 1px solid #2a2a2a;
+    color: #e8e8e8;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus { border-color: #2ecc71; }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.7; }
+  .btn.primary { background: #2ecc71; color: #000; }
+  .btn.danger  { background: #ed4956; color: #fff; }
+
+  .history {
+    background: #161616;
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid #222;
+  }
+  .history-header {
+    font-size: 11px;
+    color: #666;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e1e1e;
+    font-size: 13px;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-date {
+    color: #888;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 11px;
+  }
+  .history-amount {
+    color: #2ecc71;
+    font-weight: 600;
+    font-family: "SF Mono", Consolas, monospace;
+  }
+  .empty-msg {
+    color: #666;
+    font-size: 13px;
+    text-align: center;
+    padding: 12px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2ecc71;
+    color: #000;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Savings Target</h1>
+    <div class="date-badge" id="date-badge">—</div>
+  </header>
+
+  <section class="target-card">
+    <div class="target-label">TARGET</div>
+    <div class="target-amount" id="target-amount">৳20,000</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-text">
+      <span id="progress-saved">Saved: ৳0</span>
+      <span id="progress-left">Left: ৳20,000</span>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">Total Saved</div>
+      <div class="stat-value" id="stat-total">৳0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Today</div>
+      <div class="stat-value" id="stat-today">৳0</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label>Amount (৳)</label>
+    <input id="amount" type="number" placeholder="Enter amount" inputmode="numeric" />
+    <label>Note (optional)</label>
+    <input id="note" type="text" placeholder="e.g. lunch money" />
+  </section>
+
+  <section class="actions">
+    <button id="btn-add" class="btn primary">Add to Savings</button>
+    <button id="btn-clear" class="btn danger">Clear All Data</button>
+  </section>
+
+  <section class="history">
+    <div class="history-header">HISTORY</div>
+    <div id="history-list"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TARGET = 20000;
+const STATE_KEY = 'savings_state';
+
+let memoryState = { entries: [] };
+let storageWorks = true;
+
+function testStorage() {
+  try {
+    localStorage.setItem('__test__', '1');
+    localStorage.removeItem('__test__');
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+storageWorks = testStorage();
+
+function todayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDate(key) {
+  const [y, m, d] = key.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatTaka(n) {
+  return '৳' + Number(n).toLocaleString('en-IN');
+}
+
+function loadState() {
+  if (!storageWorks) return memoryState;
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { entries: [] };
+}
+
+function saveState(s) {
+  memoryState = s;
+  if (!storageWorks) return;
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(s));
+  } catch (e) {
+    storageWorks = false;
+  }
+}
+
+function totalSaved(entries) {
+  return entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+}
+
+function entriesForDate(entries, dateKey) {
+  return entries.filter(e => e.date === dateKey);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function refreshUI() {
+  const state = loadState();
+  const total = totalSaved(state.entries);
+  const pct = Math.min(100, (total / TARGET) * 100);
+  const left = Math.max(0, TARGET - total);
+  const today = todayKey();
+  const todayTotal = totalSaved(entriesForDate(state.entries, today));
+
+  document.getElementById('date-badge').textContent = formatDate(today);
+  document.getElementById('stat-total').textContent = formatTaka(total);
+  document.getElementById('stat-today').textContent = formatTaka(todayTotal);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-saved').textContent = 'Saved: ' + formatTaka(total);
+  document.getElementById('progress-left').textContent = 'Left: ' + formatTaka(left);
+
+  const list = document.getElementById('history-list');
+  if (state.entries.length === 0) {
+    list.innerHTML = '<div class="empty-msg">No entries yet — add your first saving</div>';
+  } else {
+    const sorted = [...state.entries].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    list.innerHTML = sorted.map(e => `
+      <div class="history-item">
+        <div>
+          <div class="history-date">${formatDate(e.date)}</div>
+          <div style="font-size:12px;color:#aaa">${escapeHtml(e.note || '')}</div>
+        </div>
+        <div class="history-amount">+${formatTaka(e.amount)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const amountEl = document.getElementById('amount');
+  const noteEl = document.getElementById('note');
+  const amount = Number(amountEl.value);
+
+  if (!amount || amount <= 0) {
+    showToast('Enter a valid amount');
+    return;
+  }
+
+  const state = loadState();
+  state.entries.push({
+    date: todayKey(),
+    amount,
+    note: noteEl.value.trim(),
+    ts: Date.now(),
+  });
+  saveState(state);
+
+  amountEl.value = '';
+  noteEl.value = '';
+  refreshUI();
+  showToast('Saved ' + formatTaka(amount));
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  if (!window.confirm('Clear all savings data?')) return;
+  memoryState = { entries: [] };
+  if (storageWorks) {
+    try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+  }
+  refreshUI();
+  showToast('Cleared');
+});
+
+function scheduleMidnightRefresh() {
+  const now = new Date();
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  const ms = next.getTime() - now.getTime();
+  setTimeout(() => {
+    refreshUI();
+    scheduleMidnightRefresh();
+  }, ms);
+}
+
+refreshUI();
+scheduleMidnightRefresh();
+</script>
+</body>
+</html>
