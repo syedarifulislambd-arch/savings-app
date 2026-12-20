@@ -3,282 +3,553 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#070a12">
 <title>Savings Target</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070a12;
+    --bg-2: #0d1220;
+    --card: rgba(255, 255, 255, 0.045);
+    --card-border: rgba(255, 255, 255, 0.09);
+    --text: #eef2ff;
+    --muted: #7d88a8;
+    --green: #34d399;
+    --green-2: #10b981;
+    --blue: #60a5fa;
+    --red: #f87171;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
-    background: #0a0a0a;
-    color: #e8e8e8;
+    background: var(--bg);
+    color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
   }
-  #app { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  .aurora {
+    position: fixed;
+    inset: -40%;
+    z-index: 0;
+    background:
+      radial-gradient(closest-side, rgba(52, 211, 153, 0.18), transparent 70%) 20% 30% / 60% 60% no-repeat,
+      radial-gradient(closest-side, rgba(96, 165, 250, 0.16), transparent 70%) 80% 20% / 55% 55% no-repeat,
+      radial-gradient(closest-side, rgba(251, 191, 36, 0.10), transparent 70%) 50% 85% / 55% 55% no-repeat;
+    filter: blur(40px);
+    animation: drift 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes drift {
+    0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
+    50%  { transform: translate3d(2%, 2%, 0) scale(1.06); }
+    100% { transform: translate3d(-1%, 3%, 0) scale(1.02); }
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    padding: 18px 16px 120px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
 
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
-  header h1 { font-size: 20px; font-weight: 600; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    display: grid; place-items: center;
+    font-size: 19px;
+    box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand p { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .date-badge {
-    background: #161616;
-    border: 1px solid #222;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 12px;
-    color: #8ab4f8;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 11px;
+    color: var(--blue);
     font-family: "SF Mono", Consolas, monospace;
+    backdrop-filter: blur(12px);
   }
 
-  .target-card {
-    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-    border-radius: 14px;
+  .glass {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
     padding: 18px;
-    margin-bottom: 12px;
-    border: 1px solid #1e3a4a;
+    margin-bottom: 14px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
-  .target-label {
-    font-size: 11px;
-    color: #8ab4f8;
-    letter-spacing: 1px;
+
+  .ring-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 18px 20px;
+  }
+  .ring-wrap {
+    position: relative;
+    width: 210px;
+    height: 210px;
+  }
+  .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-bg { stroke: rgba(255, 255, 255, 0.07); }
+  .ring-fg {
+    stroke: url(#ringGrad);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.55));
+  }
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .ring-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
     margin-bottom: 6px;
   }
-  .target-amount {
-    font-size: 28px;
-    font-weight: 700;
+  .ring-value {
+    font-size: 30px;
+    font-weight: 800;
     color: #fff;
-    margin-bottom: 12px;
+    font-family: "SF Mono", Consolas, monospace;
   }
-  .progress-bar {
-    background: rgba(0, 0, 0, 0.4);
-    border-radius: 10px;
-    height: 14px;
-    overflow: hidden;
-    margin-bottom: 8px;
+  .ring-sub {
+    font-size: 11px;
+    color: var(--green);
+    margin-top: 4px;
   }
-  .progress-fill {
-    background: linear-gradient(90deg, #2ecc71, #27ae60);
-    height: 100%;
-    border-radius: 10px;
-    transition: width 0.4s ease;
-  }
-  .progress-text {
+  .ring-meta {
+    width: 100%;
     display: flex;
     justify-content: space-between;
+    margin-top: 18px;
     font-size: 12px;
-    color: #ccc;
+    color: var(--muted);
   }
+  .ring-meta b { color: var(--text); font-family: "SF Mono", Consolas, monospace; }
 
   .stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 12px;
+    gap: 10px;
+    margin-bottom: 14px;
   }
   .stat {
-    background: #161616;
-    border-radius: 12px;
-    padding: 12px;
-    border: 1px solid #222;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 14px;
+    backdrop-filter: blur(14px);
   }
   .stat-label {
-    font-size: 11px;
-    color: #888;
-    margin-bottom: 4px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
   }
   .stat-value {
-    font-size: 18px;
-    font-weight: 700;
-    color: #8ab4f8;
+    font-size: 20px;
+    font-weight: 800;
     font-family: "SF Mono", Consolas, monospace;
   }
+  #stat-total { color: var(--green); }
+  #stat-today { color: var(--blue); }
 
-  .card {
-    background: #161616;
-    border-radius: 14px;
-    padding: 14px;
-    margin-bottom: 12px;
-    border: 1px solid #222;
-  }
-  label {
+  .field-label {
     display: block;
-    font-size: 12px;
-    color: #888;
-    margin: 8px 0 4px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 4px 0 8px;
+    text-transform: uppercase;
+  }
+  .input-wrap { position: relative; margin-bottom: 14px; }
+  .input-wrap .prefix {
+    position: absolute;
+    left: 16px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--green);
+    font-weight: 700;
+    font-size: 16px;
   }
   input {
     width: 100%;
-    background: #0a0a0a;
-    border: 1px solid #2a2a2a;
-    color: #e8e8e8;
-    border-radius: 10px;
-    padding: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 14px 16px;
     font-size: 15px;
     outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
-  input:focus { border-color: #2ecc71; }
+  input.has-prefix { padding-left: 40px; }
+  input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+  }
+  input::placeholder { color: #55607a; }
 
-  .actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .btn {
-    border: none;
-    border-radius: 10px;
-    padding: 14px;
-    font-size: 15px;
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    background: rgba(96, 165, 250, 0.12);
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    color: var(--blue);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: opacity 0.15s;
+    transition: transform 0.1s, background 0.2s;
   }
-  .btn:active { opacity: 0.7; }
-  .btn.primary { background: #2ecc71; color: #000; }
-  .btn.danger  { background: #ed4956; color: #fff; }
+  .chip:active { transform: scale(0.94); background: rgba(96, 165, 250, 0.25); }
 
-  .history {
-    background: #161616;
-    border-radius: 14px;
-    padding: 14px;
-    border: 1px solid #222;
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
-  .history-header {
-    font-size: 11px;
-    color: #666;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--green), var(--green-2));
+    color: #032117;
+    box-shadow: 0 10px 28px rgba(52, 211, 153, 0.35);
   }
+  .btn.danger {
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    color: var(--red);
+    margin-top: 10px;
+    padding: 13px;
+    font-size: 13px;
+  }
+
   .history-item {
     display: flex;
-    justify-content: space-between;
-    padding: 8px 0;
-    border-bottom: 1px solid #1e1e1e;
-    font-size: 13px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
   .history-item:last-child { border-bottom: none; }
-  .history-date {
-    color: #888;
-    font-family: "SF Mono", Consolas, monospace;
-    font-size: 11px;
+  .h-icon {
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    background: rgba(52, 211, 153, 0.12);
+    display: grid; place-items: center;
+    font-size: 16px;
+    flex-shrink: 0;
   }
-  .history-amount {
-    color: #2ecc71;
-    font-weight: 600;
+  .h-body { flex: 1; min-width: 0; }
+  .h-date { font-size: 11px; color: var(--muted); font-family: "SF Mono", Consolas, monospace; }
+  .h-note { font-size: 13px; color: #c7d0e4; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-amount {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--green);
     font-family: "SF Mono", Consolas, monospace;
+    flex-shrink: 0;
   }
   .empty-msg {
-    color: #666;
+    color: var(--muted);
     font-size: 13px;
     text-align: center;
-    padding: 12px;
+    padding: 22px 10px;
   }
-  .toast {
+  .empty-msg .big { font-size: 34px; margin-bottom: 8px; }
+
+  .bottom-nav {
     position: fixed;
-    bottom: 20px;
+    bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
-    background: #2ecc71;
-    color: #000;
-    padding: 10px 18px;
-    border-radius: 8px;
-    font-size: 13px;
+    width: calc(100% - 32px);
+    max-width: 448px;
+    background: rgba(13, 18, 32, 0.85);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 8px;
+    display: flex;
+    gap: 6px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    z-index: 10;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  }
+  .nav-item {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 16px;
+    padding: 10px 4px;
+    font-size: 10px;
     font-weight: 600;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .nav-item .ico { font-size: 18px; }
+  .nav-item.active {
+    background: rgba(52, 211, 153, 0.14);
+    color: var(--green);
+  }
+
+  .page { display: none; animation: fadeIn 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Developer credit */
+  .dev-credit {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .dev-credit .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(96, 165, 250, 0.14));
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: #d8f7ea;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    box-shadow: 0 8px 24px rgba(52, 211, 153, 0.18);
+    text-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+  }
+  .dev-credit .badge .heart {
+    color: var(--green);
+    font-size: 13px;
+  }
+  .dev-credit .sub {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    color: #55607a;
+    letter-spacing: 1px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: linear-gradient(135deg, var(--green), var(--green-2));
+    color: #032117;
+    padding: 11px 20px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s, transform 0.3s;
     pointer-events: none;
     z-index: 999;
+    box-shadow: 0 10px 30px rgba(52, 211, 153, 0.4);
   }
-  .toast.show { opacity: 1; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
+<div class="aurora"></div>
+
 <div id="app">
   <header>
-    <h1>Savings Target</h1>
+    <div class="brand">
+      <div class="brand-logo">💰</div>
+      <div>
+        <h1>Savings Target</h1>
+        <p id="tagline">Every taka counts</p>
+      </div>
+    </div>
     <div class="date-badge" id="date-badge">—</div>
   </header>
 
-  <section class="target-card">
-    <div class="target-label">TARGET</div>
-    <div class="target-amount" id="target-amount">৳20,000</div>
-    <div class="progress-bar">
-      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
-    </div>
-    <div class="progress-text">
-      <span id="progress-saved">Saved: ৳0</span>
-      <span id="progress-left">Left: ৳20,000</span>
-    </div>
-  </section>
+  <div class="page active" id="page-home">
+    <section class="glass ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="100%" stop-color="#60a5fa"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>
+          <circle class="ring-fg" id="ring-fg" cx="100" cy="100" r="86" fill="none" stroke-width="14"
+                  stroke-dasharray="540.35" stroke-dashoffset="540.35"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-label">SAVED</div>
+          <div class="ring-value" id="ring-value">৳0</div>
+          <div class="ring-sub" id="ring-pct">0% of target</div>
+        </div>
+      </div>
+      <div class="ring-meta">
+        <span>Target: <b id="ring-target">৳20,000</b></span>
+        <span>Left: <b id="ring-left">৳20,000</b></span>
+      </div>
+    </section>
 
-  <section class="stats">
-    <div class="stat">
-      <div class="stat-label">Total Saved</div>
-      <div class="stat-value" id="stat-total">৳0</div>
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">Total Saved</div>
+        <div class="stat-value" id="stat-total">৳0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Today</div>
+        <div class="stat-value" id="stat-today">৳0</div>
+      </div>
+    </section>
+
+    <section class="glass">
+      <label class="field-label">Amount</label>
+      <div class="input-wrap">
+        <span class="prefix">৳</span>
+        <input class="has-prefix" id="amount" type="number" placeholder="0" inputmode="numeric" />
+      </div>
+      <div class="chips">
+        <button class="chip" data-amt="10">+10</button>
+        <button class="chip" data-amt="50">+50</button>
+        <button class="chip" data-amt="100">+100</button>
+        <button class="chip" data-amt="500">+500</button>
+      </div>
+      <label class="field-label">Note (optional)</label>
+      <div class="input-wrap">
+        <input id="note" type="text" placeholder="e.g. lunch money" />
+      </div>
+      <button id="btn-add" class="btn primary">＋ Add to Savings</button>
+    </section>
+
+    <div class="dev-credit">
+      <span class="badge"><span class="heart">♥</span> App Developer Yafi</span>
+      <span class="sub">MADE WITH CARE</span>
     </div>
-    <div class="stat">
-      <div class="stat-label">Today</div>
-      <div class="stat-value" id="stat-today">৳0</div>
-    </div>
-  </section>
+  </div>
 
-  <section class="card">
-    <label>Amount (৳)</label>
-    <input id="amount" type="number" placeholder="Enter amount" inputmode="numeric" />
-    <label>Note (optional)</label>
-    <input id="note" type="text" placeholder="e.g. lunch money" />
-  </section>
+  <div class="page" id="page-stats">
+    <section class="glass">
+      <label class="field-label">Summary</label>
+      <div class="stats" style="margin-bottom:0">
+        <div class="stat">
+          <div class="stat-label">Entries</div>
+          <div class="stat-value" id="stat-count">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Average</div>
+          <div class="stat-value" id="stat-avg">৳0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Best Day</div>
+          <div class="stat-value" id="stat-best" style="color:var(--gold)">৳0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Days Active</div>
+          <div class="stat-value" id="stat-days" style="color:var(--blue)">0</div>
+        </div>
+      </div>
+    </section>
 
-  <section class="actions">
-    <button id="btn-add" class="btn primary">Add to Savings</button>
-    <button id="btn-clear" class="btn danger">Clear All Data</button>
-  </section>
+    <section class="glass">
+      <label class="field-label">Daily Breakdown</label>
+      <div id="daily-list"></div>
+    </section>
+  </div>
 
-  <section class="history">
-    <div class="history-header">HISTORY</div>
-    <div id="history-list"></div>
-  </section>
+  <div class="page" id="page-history">
+    <section class="glass">
+      <label class="field-label">All Entries</label>
+      <div id="history-list"></div>
+    </section>
+    <button id="btn-clear" class="btn danger">🗑 Clear All Data</button>
+  </div>
 </div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" data-page="home">
+    <span class="ico">🏠</span>Home
+  </button>
+  <button class="nav-item" data-page="stats">
+    <span class="ico">📊</span>Stats
+  </button>
+  <button class="nav-item" data-page="history">
+    <span class="ico">📜</span>History
+  </button>
+</nav>
+
 <div class="toast" id="toast"></div>
 
 <script>
 const TARGET = 20000;
 const STATE_KEY = 'savings_state';
+const RING_CIRC = 2 * Math.PI * 86;
 
 let memoryState = { entries: [] };
 let storageWorks = true;
+let lastKnownDate = todayKey();
 
 function testStorage() {
   try {
     localStorage.setItem('__test__', '1');
     localStorage.removeItem('__test__');
     return true;
-  } catch (e) {
-    return false;
-  }
+  } catch (e) { return false; }
 }
 storageWorks = testStorage();
 
 function todayKey() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-
 function formatDate(key) {
-  const [y, m, d] = key.split('-');
+  const [y,m,d] = key.split('-');
   return `${d}/${m}/${y}`;
 }
-
 function formatTaka(n) {
-  return '৳' + Number(n).toLocaleString('en-IN');
+  return '৳' + Math.round(Number(n)).toLocaleString('en-IN');
 }
-
 function loadState() {
   if (!storageWorks) return memoryState;
   try {
@@ -287,31 +558,23 @@ function loadState() {
   } catch (e) {}
   return { entries: [] };
 }
-
 function saveState(s) {
   memoryState = s;
   if (!storageWorks) return;
-  try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(s));
-  } catch (e) {
-    storageWorks = false;
-  }
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(s)); }
+  catch (e) { storageWorks = false; }
 }
-
 function totalSaved(entries) {
   return entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
 }
-
-function entriesForDate(entries, dateKey) {
-  return entries.filter(e => e.date === dateKey);
+function entriesForDate(entries, key) {
+  return entries.filter(e => e.date === key);
 }
-
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[c]));
 }
-
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -327,25 +590,63 @@ function refreshUI() {
   const today = todayKey();
   const todayTotal = totalSaved(entriesForDate(state.entries, today));
 
+  const offset = RING_CIRC - (RING_CIRC * pct / 100);
+  document.getElementById('ring-fg').style.strokeDashoffset = offset;
+  document.getElementById('ring-value').textContent = formatTaka(total);
+  document.getElementById('ring-pct').textContent = pct.toFixed(1) + '% of target';
+  document.getElementById('ring-target').textContent = formatTaka(TARGET);
+  document.getElementById('ring-left').textContent = formatTaka(left);
+
   document.getElementById('date-badge').textContent = formatDate(today);
   document.getElementById('stat-total').textContent = formatTaka(total);
   document.getElementById('stat-today').textContent = formatTaka(todayTotal);
-  document.getElementById('progress-fill').style.width = pct + '%';
-  document.getElementById('progress-saved').textContent = 'Saved: ' + formatTaka(total);
-  document.getElementById('progress-left').textContent = 'Left: ' + formatTaka(left);
+
+  if (pct >= 100) {
+    document.getElementById('tagline').textContent = '🎉 Target achieved!';
+  } else {
+    document.getElementById('tagline').textContent = 'Every taka counts';
+  }
+
+  const count = state.entries.length;
+  const avg = count ? total / count : 0;
+  const byDate = {};
+  state.entries.forEach(e => { byDate[e.date] = (byDate[e.date] || 0) + Number(e.amount || 0); });
+  const dailyKeys = Object.keys(byDate).sort().reverse();
+  const best = Math.max(0, ...Object.values(byDate));
+
+  document.getElementById('stat-count').textContent = count;
+  document.getElementById('stat-avg').textContent = formatTaka(avg);
+  document.getElementById('stat-best').textContent = formatTaka(best);
+  document.getElementById('stat-days').textContent = dailyKeys.length;
+
+  const dailyList = document.getElementById('daily-list');
+  if (dailyKeys.length === 0) {
+    dailyList.innerHTML = '<div class="empty-msg">No data yet</div>';
+  } else {
+    dailyList.innerHTML = dailyKeys.map(k => `
+      <div class="history-item">
+        <div class="h-icon">📅</div>
+        <div class="h-body">
+          <div class="h-date">${formatDate(k)}</div>
+        </div>
+        <div class="h-amount">${formatTaka(byDate[k])}</div>
+      </div>
+    `).join('');
+  }
 
   const list = document.getElementById('history-list');
   if (state.entries.length === 0) {
-    list.innerHTML = '<div class="empty-msg">No entries yet — add your first saving</div>';
+    list.innerHTML = '<div class="empty-msg"><div class="big">🪙</div>No entries yet — add your first saving</div>';
   } else {
-    const sorted = [...state.entries].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const sorted = [...state.entries].sort((a,b) => (b.ts||0) - (a.ts||0));
     list.innerHTML = sorted.map(e => `
       <div class="history-item">
-        <div>
-          <div class="history-date">${formatDate(e.date)}</div>
-          <div style="font-size:12px;color:#aaa">${escapeHtml(e.note || '')}</div>
+        <div class="h-icon">💵</div>
+        <div class="h-body">
+          <div class="h-date">${formatDate(e.date)}</div>
+          ${e.note ? `<div class="h-note">${escapeHtml(e.note)}</div>` : ''}
         </div>
-        <div class="history-amount">+${formatTaka(e.amount)}</div>
+        <div class="h-amount">+${formatTaka(e.amount)}</div>
       </div>
     `).join('');
   }
@@ -355,11 +656,7 @@ document.getElementById('btn-add').addEventListener('click', () => {
   const amountEl = document.getElementById('amount');
   const noteEl = document.getElementById('note');
   const amount = Number(amountEl.value);
-
-  if (!amount || amount <= 0) {
-    showToast('Enter a valid amount');
-    return;
-  }
+  if (!amount || amount <= 0) { showToast('Enter a valid amount'); return; }
 
   const state = loadState();
   state.entries.push({
@@ -369,33 +666,69 @@ document.getElementById('btn-add').addEventListener('click', () => {
     ts: Date.now(),
   });
   saveState(state);
-
   amountEl.value = '';
   noteEl.value = '';
   refreshUI();
   showToast('Saved ' + formatTaka(amount));
 });
 
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const el = document.getElementById('amount');
+    el.value = (Number(el.value) || 0) + Number(chip.dataset.amt);
+  });
+});
+
 document.getElementById('btn-clear').addEventListener('click', () => {
   if (!window.confirm('Clear all savings data?')) return;
   memoryState = { entries: [] };
-  if (storageWorks) {
-    try { localStorage.removeItem(STATE_KEY); } catch (e) {}
-  }
+  if (storageWorks) { try { localStorage.removeItem(STATE_KEY); } catch (e) {} }
   refreshUI();
   showToast('Cleared');
 });
 
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+  });
+});
+
+// --- AUTO TIME UPDATE ---
+// 1. setTimeout for exact midnight
 function scheduleMidnightRefresh() {
   const now = new Date();
   const next = new Date(now);
   next.setHours(24, 0, 0, 0);
-  const ms = next.getTime() - now.getTime();
   setTimeout(() => {
+    lastKnownDate = todayKey();
     refreshUI();
     scheduleMidnightRefresh();
-  }, ms);
+  }, next.getTime() - now.getTime());
 }
+// 2. 30-second interval check — catches background/time change
+setInterval(() => {
+  const now = todayKey();
+  if (now !== lastKnownDate) {
+    lastKnownDate = now;
+    refreshUI();
+    showToast('New day — ' + formatDate(now));
+  }
+}, 30000);
+// 3. visibility change — instant refresh when app returns to foreground
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    const now = todayKey();
+    if (now !== lastKnownDate) {
+      lastKnownDate = now;
+      refreshUI();
+    } else {
+      refreshUI();
+    }
+  }
+});
 
 refreshUI();
 scheduleMidnightRefresh();
